@@ -48,10 +48,34 @@ fn system_time_to_datetime(sys_time: SystemTime) -> Option<(i32, u32, u32, u32, 
     })
 }
 
+fn datetime_to_system_time(year: i32, month: u32, day: u32, hour: u32, minute: u32, second: u32) -> Option<SystemTime> {
+    let mut total_days = 0;
+    for y in 1970..year {
+        total_days += if is_leap_year(y) { 366 } else { 365 };
+    }
+    for m in 1..month {
+        total_days += days_in_month(year, m);
+    }
+    total_days += day - 1;
+
+    let total_seconds = total_days as u64 * 24 * 60 * 60
+        + hour as u64 * 60 * 60
+        + minute as u64 * 60
+        + second as u64;
+
+    UNIX_EPOCH.checked_add(std::time::Duration::from_secs(total_seconds))
+}
+
 fn main() {
     let now = SystemTime::now();
     if let Some((year, month, day, hour, minute, second)) = system_time_to_datetime(now) {
         println!("Current datetime: {}-{:02}-{:02} {:02}:{:02}:{:02}", year, month, day, hour, minute, second);
+
+        if let Some(converted_back) = datetime_to_system_time(year, month, day, hour, minute, second) {
+            println!("SUCCESS: converted back to SystemTime: {:?}", converted_back);
+        } else {
+            println!("Failed to convert datetime back to system time");
+        }
     } else {
         println!("Failed to convert system time");
     }
